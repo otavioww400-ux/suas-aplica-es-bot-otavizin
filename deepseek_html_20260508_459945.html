@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bot Manager - Suas Aplicações</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: system-ui, 'Segoe UI', 'Inter', sans-serif;
+        }
+        body {
+            background: linear-gradient(135deg, #0a0f1e, #0c1222);
+            min-height: 100vh;
+            padding: 2rem;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: rgba(18, 25, 45, 0.9);
+            border-radius: 2rem;
+            padding: 2rem;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+            border: 1px solid rgba(88, 130, 255, 0.2);
+        }
+        .admin-btn {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            background: #2a4dff;
+            width: 55px;
+            height: 55px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 1.8rem;
+            z-index: 999;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            transition: all 0.2s;
+        }
+        .admin-btn:hover {
+            transform: scale(1.05);
+            background: #0f3bcc;
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.95);
+            z-index: 1000;
+            overflow: auto;
+            padding: 2rem;
+        }
+        .modal-content {
+            background: #0e142c;
+            max-width: 500px;
+            margin: 2rem auto;
+            padding: 2rem;
+            border-radius: 2rem;
+            position: relative;
+            border: 1px solid #2a4dff;
+        }
+        .close {
+            position: absolute;
+            top: 15px;
+            right: 20px;
+            font-size: 2rem;
+            cursor: pointer;
+            color: #ff3b5c;
+            background: none;
+            border: none;
+        }
+        .bots-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px,1fr));
+            gap: 1.5rem;
+            margin: 2rem 0;
+        }
+        .bot-card {
+            background: #0f1629;
+            border-radius: 1.5rem;
+            padding: 1.2rem;
+            display: flex;
+            gap: 1rem;
+            border-left: 5px solid #2a4dff;
+            transition: 0.2s;
+        }
+        .bot-card.expired {
+            opacity: 0.7;
+            border-left-color: #ff3b5c;
+        }
+        .bot-avatar {
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            object-fit: cover;
+            background: #1a2340;
+            border: 2px solid #2a4dff;
+        }
+        .status-online { background: #2effb0; width: 12px; height: 12px; border-radius: 50%; display: inline-block; box-shadow: 0 0 5px #2effb0; }
+        .status-offline { background: #ff3b5c; width: 12px; height: 12px; border-radius: 50%; display: inline-block; box-shadow: 0 0 5px #ff3b5c; }
+        .bot-info h3 {
+            color: #b9d0ff;
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .bot-info p {
+            color: #8a9bd6;
+            margin: 0.3rem 0;
+            font-size: 0.9rem;
+        }
+        .days-left {
+            background: #1f2a4a;
+            display: inline-block;
+            padding: 0.2rem 0.7rem;
+            border-radius: 1rem;
+            font-size: 0.8rem;
+        }
+        .renew-btn {
+            background: #00b894;
+            margin-top: 0.5rem;
+            padding: 0.5rem 1rem;
+            border: none;
+            border-radius: 0.8rem;
+            cursor: pointer;
+            color: white;
+            font-weight: bold;
+            width: 100%;
+        }
+        input, button {
+            padding: 0.8rem 1rem;
+            border-radius: 1rem;
+            border: none;
+            margin: 0.3rem;
+            font-size: 0.9rem;
+        }
+        input {
+            background: #0f1629;
+            border: 1px solid #2a3a66;
+            color: white;
+        }
+        button {
+            background: #2a4dff;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        button:hover {
+            background: #0f3bcc;
+        }
+        .btn-danger { background: #ff3b5c; }
+        .btn-success { background: #00b894; }
+        .login-area {
+            text-align: center;
+            padding: 2rem;
+        }
+        .login-area input {
+            width: 280px;
+            text-align: center;
+        }
+        .error {
+            color: #ff7b89;
+            margin-top: 1rem;
+        }
+        .pending-item, .user-card {
+            background: #1a2340;
+            padding: 1rem;
+            margin: 0.5rem 0;
+            border-radius: 1rem;
+        }
+        .pix-chave {
+            background: #0f1629;
+            padding: 1rem;
+            border-radius: 1rem;
+            font-family: monospace;
+            font-size: 1rem;
+            color: #2effb0;
+            text-align: center;
+            word-break: break-all;
+            margin: 1rem 0;
+        }
+        h1, h2, h3 {
+            color: #eef5ff;
+        }
+        .welcome h1 {
+            font-size: 2rem;
+            color: #2a4dff;
+        }
+        hr {
+            border-color: #2a3a66;
+            margin: 1rem 0;
+        }
+        .btn-pix-link {
+            background: #25d366;
+            display: inline-block;
+            text-decoration: none;
+            text-align: center;
+            width: 100%;
+        }
+        .valor-destaque {
+            font-size: 1.5rem;
+            color: #2effb0;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container" id="userContainer">
+    <div class="welcome" style="text-align:center; margin-bottom:2rem;">
+        <h1>🤖 SUAS APLICAÇÕES</h1>
+        <p>Gerencie seus bots Discord com facilidade e rapidez.</p>
+    </div>
+
+    <div id="loginDiv" class="login-area">
+        <input type="text" id="userId" placeholder="Seu ID de cadastro">
+        <button onclick="logar()">Acessar</button>
+        <p id="loginMsg" class="error"></p>
+    </div>
+
+    <div id="dashboard" style="display:none;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap;">
+            <h2>Meus Bots</h2>
+            <button class="btn-danger" onclick="sair()">Sair</button>
+        </div>
+        <div id="botsList" class="bots-grid"></div>
+    </div>
+</div>
+
+<!-- Botão ADM flutuante -->
+<div class="admin-btn" onclick="abrirAdmin()">🔐</div>
+
+<!-- Modal ADM -->
+<div id="adminModal" class="modal">
+    <div class="modal-content">
+        <button class="close" onclick="fecharAdmin()">&times;</button>
+        <div id="adminLogin">
+            <h2>Login Administrativo</h2>
+            <input type="password" id="senhaAdmin" placeholder="Senha">
+            <button onclick="loginAdmin()">Entrar</button>
+            <p id="adminMsg" class="error"></p>
+        </div>
+        <div id="adminPainel" style="display:none;">
+            <h2>🔒 Painel ADM</h2>
+            <hr>
+            <h3>➕ Criar Usuário</h3>
+            <input type="text" id="novoId" placeholder="ID do usuário">
+            <button onclick="criarUsuario()">Criar</button>
+
+            <h3>📌 Adicionar Bot</h3>
+            <input type="text" id="addUserId" placeholder="ID do usuário">
+            <input type="text" id="botNome" placeholder="Nome do bot">
+            <input type="text" id="botCategoria" placeholder="Categoria">
+            <input type="number" id="botDias" placeholder="Dias">
+            <input type="number" id="botPreco" placeholder="Preço/mês (R$)">
+            <input type="text" id="botAvatar" placeholder="URL do avatar">
+            <button onclick="adicionarBot()">Adicionar</button>
+
+            <h3>✅ Solicitações Pendentes</h3>
+            <div id="solicList"></div>
+
+            <h3>🔧 Gerenciar Bot por ID</h3>
+            <input type="text" id="buscarUserId" placeholder="ID do usuário">
+            <button onclick="buscarUser()">Buscar</button>
+            <div id="gerenciarList"></div>
+
+            <h3>📋 Todos os Usuários</h3>
+            <div id="todosUsers"></div>
+
+            <button class="btn-danger" onclick="logoutAdmin()">Sair do ADM</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal de Formulário de Renovação -->
+<div id="renovModal" class="modal">
+    <div class="modal-content">
+        <button class="close" onclick="fecharRenov()">&times;</button>
+        <h3>💳 Solicitar Renovação</h3>
+        <input type="text" id="renovNome" placeholder="Nome completo">
+        <input type="text" id="renovBanco" placeholder="Banco">
+        <input type="number" id="renovMeses" placeholder="Quantos meses?" min="1">
+        <p style="margin-top:1rem;">Valor total: R$ <span id="valorMostrar" class="valor-destaque">0</span></p>
+        <button onclick="enviarSolicitacao()" class="btn-success">Solicitar Pagamento</button>
+    </div>
+</div>
+
+<!-- Modal da Chave PIX -->
+<div id="pixModal" class="modal">
+    <div class="modal-content">
+        <button class="close" onclick="fecharPix()">&times;</button>
+        <h3>💳 Pagamento PIX</h3>
+        <p><strong>Bot:</strong> <span id="pixBotName"></span></p>
+        <p><strong>Meses:</strong> <span id="pixMeses"></span></p>
+        <p><strong>Valor total:</strong> R$ <span id="pixValorF" class="valor-destaque"></span></p>
+        
+        <div class="pix-chave">
+            🔑 <strong>Chave PIX:</strong><br>
+            chavepix.otavio0@gmail.com
+        </div>
+        
+        <p style="margin:1rem 0;">📌 Copie a chave acima e faça o pagamento no seu banco.</p>
+        
+        <a href="https://geradordepix.com/" target="_blank" class="btn-pix-link" style="background:#25d366; padding:0.8rem; border-radius:1rem; text-decoration:none; color:white; display:block; text-align:center;">
+            🔗 Clique aqui para gerar QR Code
+        </a>
+        
+        <p style="margin-top:1rem; color:#ffa500;">⚠️ Após pagar, aguarde a confirmação do ADM no ticket!</p>
+        <button onclick="fecharPix()" style="margin-top:1rem;">Fechar</button>
+    </div>
+</div>
+
+<script>
+    // Dados iniciais
+    let dados = {
+        usuarios: [
+            { id: "USR001", bots: [
+                { nome: "Bot Exemplo", categoria: "Ticket", diasRestantes: 30, precoRenovacao: 10, avatar: "https://cdn.discordapp.com/embed/avatars/0.png" }
+            ] }
+        ],
+        solicitacoes: []
+    };
+
+    function salvar() {
+        localStorage.setItem("botmanager_dados", JSON.stringify(dados));
+    }
+
+    function carregar() {
+        const saved = localStorage.getItem("botmanager_dados");
+        if (saved) {
+            dados = JSON.parse(saved);
+        } else {
+            salvar();
+        }
+    }
+    carregar();
+
+    let usuarioLogado = null;
+    let renovContexto = null;
+
+    // Decrescer dias automaticamente
+    function decrescerDias() {
+        let mudou = false;
+        const hoje = new Date().toDateString();
+        const ultimo = localStorage.getItem("ultimoDia");
+        if (ultimo !== hoje) {
+            dados.usuarios.forEach(u => {
+                u.bots.forEach(b => {
+                    if (b.diasRestantes > 0) {
+                        b.diasRestantes--;
+                        mudou = true;
+                    }
+                });
+            });
+            if (mudou) {
+                salvar();
+                localStorage.setItem("ultimoDia", hoje);
+                if (usuarioLogado) {
+                    const userAtual = dados.usuarios.find(u => u.id === usuarioLogado);
+                    if (userAtual) mostrarBots(userAtual);
+                }
+                renderizarAdmin();
+            }
+        }
+    }
+    setInterval(decrescerDias, 60000);
+    decrescerDias();
+
+    // ========== ÁREA DO USUÁRIO ==========
+    function logar() {
+        const id = document.getElementById("userId").value.trim();
+        const user = dados.usuarios.find(u => u.id === id);
+        if (!user) {
+            document.getElementById("loginMsg").innerText = "❌ ID não encontrado!";
+            return;
+        }
+        usuarioLogado = id;
+        document.getElementById("loginDiv").style.display = "none";
+        document.getElementById("dashboard").style.display = "block";
+        mostrarBots(user);
+    }
+
+    function mostrarBots(user) {
+        const container = document.getElementById("botsList");
+        container.innerHTML = "";
+        if (user.bots.length === 0) {
+            container.innerHTML = "<p style='color:#8a9bd6; text-align:center;'>Nenhum bot cadastrado.</p>";
+            return;
+        }
+        user.bots.forEach(bot => {
+            const expirado = bot.diasRestantes <= 0;
+            const card = document.createElement("div");
+            card.className = `bot-card ${expirado ? 'expired' : ''}`;
+            card.innerHTML = `
+                <img class="bot-avatar" src="${bot.avatar}" onerror="this.src='https://cdn.discordapp.com/embed/avatars/0.png'">
+                <div class="bot-info">
+                    <h3><span class="${expirado ? 'status-offline' : 'status-online'}"></span> ${bot.nome}</h3>
+                    <p><strong>Categoria:</strong> ${bot.categoria}</p>
+                    <p><strong>Status:</strong> ${expirado ? '🔴 EXPIRADO' : '🟢 ATIVO'}</p>
+                    <p><span class="days-left">📅 ${bot.diasRestantes} dias restantes</span></p>
+                    <p><strong>💰 R$ ${bot.precoRenovacao}/mês</strong></p>
+                    <button class="renew-btn" onclick="abrirRenovacao('${user.id}','${bot.nome}',${bot.precoRenovacao})">Renovar</button>
+                </div>
+            `;
+            container.appendChild(card);
+        });
+    }
+
+    function sair() {
+        usuarioLogado = null;
+        document.getElementById("loginDiv").style.display = "block";
+        document.getElementById("dashboard").style.display = "none";
+        document.getElementById("userId").value = "";
+        document.getElementById("loginMsg").innerText = "";
+    }
+
+    // ========== RENOVAÇÃO ==========
+    function abrirRenovacao(userId, botName, precoMes) {
+        renovContexto = { userId, botName, precoMes };
+        document.getElementById("renovNome").value = "";
+        document.getElementById("renovBanco").value = "";
+        document.getElementById("renovMeses").value = "";
+        document.getElementById("valorMostrar").innerText = "0";
+        document.getElementById("renovModal").style.display = "block";
+
+        const inputMeses = document.getElementById("renovMeses");
+        inputMeses.oninput = function() {
+            const meses = parseInt(this.value) || 0;
+            const total = meses * precoMes;
+            document.getElementById("valorMostrar").innerText = total;
+        };
+    }
+
+    function fecharRenov() {
+        document.getElementById("renovModal").style.display = "none";
+    }
+
+    function enviarSolicitacao() {
+        const nome = document.getElementById("renovNome").value.trim();
+        const banco = document.getElementById("renovBanco").value.trim();
+        const meses = parseInt(document.getElementById("renovMeses").value);
+        
+        if (!nome || !banco || !meses || meses < 1) {
+            alert("❌ Preencha todos os campos corretamente!");
+            return;
+        }
+        
+        const valor = meses * renovContexto.precoMes;
+
+        const novaSol = {
+            id: Date.now(),
+            userId: renovContexto.userId,
+            botName: renovContexto.botName,
+            nomeCompleto: nome,
+            banco: banco,
+            meses: meses,
+            valor: valor,
+            status: "pendente",
+            data: new Date().toLocaleString()
+        };
+        
+        dados.solicitacoes.push(novaSol);
+        salvar();
+
+        fecharRenov();
+
+        // Mostrar modal com a chave PIX
+        document.getElementById("pixBotName").innerText = renovContexto.botName;
+        document.getElementById("pixMeses").innerText = meses;
+        document.getElementById("pixValorF").innerText = valor.toFixed(2);
+        document.getElementById("pixModal").style.display = "block";
+    }
+
+    function fecharPix() {
+        document.getElementById("pixModal").style.display = "none";
+    }
+
+    // ========== ADMIN ==========
+    function abrirAdmin() {
+        document.getElementById("adminModal").style.display = "block";
+        document.getElementById("adminLogin").style.display = "block";
+        document.getElementById("adminPainel").style.display = "none";
+        document.getElementById("senhaAdmin").value = "";
+    }
+
+    function fecharAdmin() {
+        document.getElementById("adminModal").style.display = "none";
+    }
+
+    function loginAdmin() {
+        const senha = document.getElementById("senhaAdmin").value;
+        if (senha === "otavio10") {
+            document.getElementById("adminLogin").style.display = "none";
+            document.getElementById("adminPainel").style.display = "block";
+            renderizarAdmin();
+        } else {
+            document.getElementById("adminMsg").innerText = "❌ Senha incorreta!";
+        }
+    }
+
+    function logoutAdmin() {
+        document.getElementById("adminLogin").style.display = "block";
+        document.getElementById("adminPainel").style.display = "none";
+        fecharAdmin();
+    }
+
+    function renderizarAdmin() {
+        // Solicitações pendentes
+        const containerSol = document.getElementById("solicList");
+        const pendentes = dados.solicitacoes.filter(s => s.status === "pendente");
+        
+        if (pendentes.length === 0) {
+            containerSol.innerHTML = "<p>Nenhuma solicitação pendente.</p>";
+        } else {
+            containerSol.innerHTML = "";
+            pendentes.forEach(s => {
+                const div = document.createElement("div");
+                div.className = "pending-item";
+                div.innerHTML = `
+                    <strong>👤 ${s.nomeCompleto}</strong> (${s.userId})<br>
+                    🤖 ${s.botName}<br>
+                    🏦 ${s.banco} - ${s.meses} mês(es) - R$ ${s.valor}<br>
+                    📅 ${s.data}<br>
+                    <button onclick="confirmarPagamento(${s.id})" class="btn-success">✅ Confirmar Pagamento</button>
+                    <button onclick="recusarPagamento(${s.id})" class="btn-danger">❌ Recusar</button>
+                `;
+                containerSol.appendChild(div);
+            });
+        }
+
+        // Todos os usuários
+        const containerUsers = document.getElementById("todosUsers");
+        containerUsers.innerHTML = "";
+        dados.usuarios.forEach(u => {
+            const div = document.createElement("div");
+            div.className = "user-card";
+            div.innerHTML = `<strong>🆔 ${u.id}</strong> (${u.bots.length} bots)`;
+            u.bots.forEach(b => {
+                div.innerHTML += `<div style="margin-left:1rem;">🤖 ${b.nome} - ${b.diasRestantes} dias - R$ ${b.precoRenovacao}/mês</div>`;
+            });
+            containerUsers.appendChild(div);
+        });
+    }
+
+    function confirmarPagamento(id) {
+        const sol = dados.solicitacoes.find(s => s.id === id);
+        if (!sol) return;
+        
+        const user = dados.usuarios.find(u => u.id === sol.userId);
+        if (user) {
+            const bot = user.bots.find(b => b.nome === sol.botName);
+            if (bot) {
+                const diasAdd = sol.meses * 30;
+                bot.diasRestantes += diasAdd;
+                sol.status = "confirmado";
+                salvar();
+                alert(`✅ Pagamento confirmado! +${diasAdd} dias para ${bot.nome}`);
+                renderizarAdmin();
+                if (usuarioLogado === sol.userId) {
+                    const userAtual = dados.usuarios.find(u => u.id === usuarioLogado);
+                    if (userAtual) mostrarBots(userAtual);
+                }
+            } else {
+                alert("❌ Bot não encontrado!");
+            }
+        }
+    }
+
+    function recusarPagamento(id) {
+        const sol = dados.solicitacoes.find(s => s.id === id);
+        if (sol) {
+            sol.status = "recusado";
+            salvar();
+            alert("❌ Solicitação recusada!");
+            renderizarAdmin();
+        }
+    }
+
+    function criarUsuario() {
+        const novoId = document.getElementById("novoId").value.trim();
+        if (!novoId) return alert("Digite um ID!");
+        if (dados.usuarios.find(u => u.id === novoId)) return alert("❌ ID já existe!");
+        dados.usuarios.push({ id: novoId, bots: [] });
+        salvar();
+        renderizarAdmin();
+        document.getElementById("novoId").value = "";
+        alert("✅ Usuário criado!");
+    }
+
+    function adicionarBot() {
+        const userId = document.getElementById("addUserId").value.trim();
+        const nome = document.getElementById("botNome").value.trim();
+        const categoria = document.getElementById("botCategoria").value.trim();
+        const dias = parseInt(document.getElementById("botDias").value);
+        const preco = parseFloat(document.getElementById("botPreco").value);
+        const avatar = document.getElementById("botAvatar").value.trim();
+        
+        if (!userId || !nome || !categoria || isNaN(dias) || isNaN(preco)) {
+            alert("❌ Preencha todos os campos!");
+            return;
+        }
+        
+        const user = dados.usuarios.find(u => u.id === userId);
+        if (!user) return alert("❌ Usuário não encontrado!");
+        
+        user.bots.push({
+            nome: nome,
+            categoria: categoria,
+            diasRestantes: dias,
+            precoRenovacao: preco,
+            avatar: avatar || "https://cdn.discordapp.com/embed/avatars/0.png"
+        });
+        
+        salvar();
+        renderizarAdmin();
+        
+        document.getElementById("addUserId").value = "";
+        document.getElementById("botNome").value = "";
+        document.getElementById("botCategoria").value = "";
+        document.getElementById("botDias").value = "";
+        document.getElementById("botPreco").value = "";
+        document.getElementById("botAvatar").value = "";
+        
+        alert(`✅ Bot "${nome}" adicionado com ${dias} dias!`);
+    }
+
+    function buscarUser() {
+        const userId = document.getElementById("buscarUserId").value.trim();
+        const user = dados.usuarios.find(u => u.id === userId);
+        const container = document.getElementById("gerenciarList");
+        
+        if (!user) {
+            container.innerHTML = "<p>❌ Usuário não encontrado</p>";
+            return;
+        }
+        
+        container.innerHTML = `<h4>Gerenciando: ${user.id}</h4>`;
+        
+        if (user.bots.length === 0) {
+            container.innerHTML += "<p>Nenhum bot cadastrado.</p>";
+            return;
+        }
+        
+        user.bots.forEach(bot => {
+            const div = document.createElement("div");
+            div.style.display = "flex";
+            div.style.justifyContent = "space-between";
+            div.style.alignItems = "center";
+            div.style.margin = "0.5rem 0";
+            div.style.padding = "0.5rem";
+            div.style.background = "#0f1629";
+            div.style.borderRadius = "0.5rem";
+            div.innerHTML = `
+                <span>🤖 ${bot.nome} - ${bot.diasRestantes} dias</span>
+                <div>
+                    <button onclick="adicionarDias('${userId}','${bot.nome}')" class="btn-success">+Dias</button>
+                    <button onclick="removerBot('${userId}','${bot.nome}')" class="btn-danger">Remover</button>
+                </div>
+            `;
+            container.appendChild(div);
+        });
+    }
+
+    function adicionarDias(userId, botName) {
+        const dias = prompt("Quantos dias adicionar? (Pagamento manual via ticket)");
+        if (!dias || isNaN(dias)) return;
+        
+        const user = dados.usuarios.find(u => u.id === userId);
+        const bot = user?.bots.find(b => b.nome === botName);
+        
+        if (bot) {
+            bot.diasRestantes += parseInt(dias);
+            salvar();
+            alert(`✅ Adicionado ${dias} dias! Total: ${bot.diasRestantes} dias`);
+            buscarUser();
+            renderizarAdmin();
+            if (usuarioLogado === userId) {
+                const userAtual = dados.usuarios.find(u => u.id === usuarioLogado);
+                if (userAtual) mostrarBots(userAtual);
+            }
+        }
+    }
+
+    function removerBot(userId, botName) {
+        if (!confirm(`Remover "${botName}"?`)) return;
+        
+        const user = dados.usuarios.find(u => u.id === userId);
+        if (user) {
+            user.bots = user.bots.filter(b => b.nome !== botName);
+            salvar();
+            alert("✅ Bot removido!");
+            buscarUser();
+            renderizarAdmin();
+            if (usuarioLogado === userId) {
+                const userAtual = dados.usuarios.find(u => u.id === usuarioLogado);
+                if (userAtual) mostrarBots(userAtual);
+            }
+        }
+    }
+</script>
+
+</body>
+</html>
